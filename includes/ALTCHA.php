@@ -58,7 +58,12 @@ class ALTCHA extends SimpleCaptcha {
 		];
 	}
 
-	public static function renderWidget( ?array $challenge, string $language, bool $hasError = false ): string {
+	public static function renderWidget(
+		?array $challenge,
+		string $language,
+		bool $hasError = false,
+		string $fieldName = 'wpCaptchaWord'
+	): string {
 		if ( $challenge === null ) {
 			return Html::element( 'div', [
 				'class' => 'error mw-altcha-error',
@@ -82,7 +87,7 @@ class ALTCHA extends SimpleCaptcha {
 			'id' => 'mw-altcha-widget',
 			'class' => [ 'mw-altcha-widget' => true, 'mw-confirmedit-captcha-fail' => $hasError ],
 			'challenge' => $json,
-			'name' => 'wpCaptchaWord',
+			'name' => $fieldName,
 			'auto' => 'onload',
 			'language' => self::normalizeLanguage( $language ),
 		] );
@@ -92,7 +97,10 @@ class ALTCHA extends SimpleCaptcha {
 	}
 
 	protected function getCaptchaParamsFromRequest( WebRequest $request ) {
-		$index = $request->getVal( 'wpCaptchaId', $request->getVal( 'captchaid' ) );
+		$index = $request->getVal(
+			'wpCaptchaId',
+			$request->getVal( 'captchaId', $request->getVal( 'captchaid' ) )
+		);
 		$word = $request->getVal(
 			'wpCaptchaWord',
 			$request->getVal(

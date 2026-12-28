@@ -4,15 +4,15 @@ A self-contained MediaWiki extension that adds the official ALTCHA proof-of-work
 
 ## AI assistance disclosure
 
-The initial implementation was generated with AI assistance on **2026-12-28 UTC**. It is an unreviewed candidate, **not human-approved or production-validated software**.
+The extension, tests, CI tooling, and documentation were generated with AI assistance on **2026-12-28 UTC**. They are an unreviewed candidate, **not human-approved or production-validated software**.
 
 - **Tool and model:** the work was performed by Vibe Code, an asynchronous software-engineering agent, using the model identifier `mistral-5-0-flash`.
-- **AI-authored material:** the AI proposed the architecture and current ALTCHA v2 design; wrote the extension PHP, configuration, English/Finnish/qqq messages, standalone tests, and documentation; and created the commit, branch, and pull-request text. Its design choices and implementation may contain mistakes and have not been independently vetted.
-- **Third-party material:** the official ALTCHA widget 3.9.2 and PHP library 2.5.0 are human-authored open-source projects copied unmodified. The AI did not write the minified widget or vendored library and does not claim authorship of them. MediaWiki and ConfirmEdit were used as references, not vendored. Licenses and exact provenance are in [VENDORED.md](VENDORED.md).
+- **AI-authored material:** the AI proposed the architecture and current ALTCHA v2 design; wrote the extension PHP, configuration, English/Finnish/qqq messages, standalone and integration tests, browser tests, GitHub Actions workflow, and documentation; added the widget's ResourceLoader wrapper; and created the commits, branch, and pull-request text. Its design choices and implementation may contain mistakes and have not been independently vetted.
+- **Third-party material:** the official ALTCHA widget 3.9.2 and PHP library 2.5.0 are human-authored open-source projects. The PHP library is copied unmodified. The widget's upstream bundle is unmodified inside an AI-added, invoked IIFE wrapper required to prevent variable collisions in MediaWiki ResourceLoader. The AI did not write the minified widget logic or vendored PHP library and does not claim authorship of them. MediaWiki and ConfirmEdit were used as references, not vendored. Licenses, both widget hashes, and exact provenance are in [VENDORED.md](VENDORED.md).
 - **References used:** public ALTCHA documentation, ConfirmEdit `REL1_46` at commit `781de2484ece9414f4b21f2c20d4289b58843579`, and MediaWiki 1.46.2 at commit `d0d9a283f219a1c9487754dc96598080a4a4e30a`, including its registration schema and form/authentication APIs.
 - **Actions performed:** the AI retrieved public sources, created local files, ran the checks below, and committed/pushed the branch and opened the draft PR at the user's request. It did not access a production wiki, OVH account, FTP server, or production secret, and did not deploy anything to production.
-- **Checks actually run:** 49 PHP files passed `php -l`; 10 standalone tests passed on a prebuilt `fukumen/static-php-cli` PHP 8.5.14 CLI binary using StaticPHP 3.0.2; the tests also passed with `E_ALL`; all 43 vendored classes/interfaces/enums loaded; the manifest passed MediaWiki 1.46.2's schema; integration classes loaded against reference classes; and the widget passed a JavaScript syntax parse. These checks used the sandbox, not the target host.
-- **Checks not performed:** no human code review or independent security audit; no live MediaWiki/ConfirmEdit round trip; no real-browser proof-of-work test; no VisualEditor, strict-CSP, accessibility, privacy, load, OVH, FTP, or production test. The standalone solver uses the official PHP library, not a browser. Passing these checks is not proof that the extension is secure or compatible.
+- **Checks actually run:** 51 PHP files passed `php -l`; 10 standalone tests passed on a prebuilt `fukumen/static-php-cli` PHP 8.5.14 CLI binary using StaticPHP 3.0.2; the tests also passed with `E_ALL`; all 43 vendored classes/interfaces/enums and 47 vendored-file checksums passed; the manifest passed MediaWiki 1.46.2's schema; and the widget passed syntax, wrapper-collision, and upstream-checksum checks. A temporary MediaWiki 1.46.2/ConfirmEdit installation passed seven maintenance integration groups on PHP 8.5.8. Two Playwright 1.66.1 Chromium tests also passed on that installation: an anonymous edit with replay rejection and account creation through AuthManager. These checks used the sandbox, not the target host.
+- **Checks not performed:** no human code review or independent security audit; no Firefox or Safari test; no production-strength proof-of-work timing test (sandbox tuning is deliberately reduced); no VisualEditor, strict-CSP, accessibility, privacy, load, OVH, FTP, or production test. Passing these checks is not proof that the extension is secure or compatible.
 - **Runtime involvement:** no AI model or AI service is called by the extension at runtime. Captchas are processed only by MediaWiki/PHP and the vendored JavaScript.
 - **Required human review:** inspect the diff and vendored checksums, review the Finnish wording with a fluent speaker, run the tests yourself, protect the secret, and complete the staging and rollback steps in [HANDOFF.md](HANDOFF.md) before considering production use. No human review or post-generation human modification is recorded in the repository at the time of this disclosure.
 
@@ -20,7 +20,7 @@ The initial implementation was generated with AI assistance on **2026-12-28 UTC*
 
 - MediaWiki 1.46.2 or later
 - ConfirmEdit (the REL1_46 implementation)
-- 64-bit PHP 8.5 or later; **tested on PHP 8.5.14**
+- 64-bit PHP 8.5 or later; **tested on PHP 8.5.14 and 8.5.8**
 - PHP `hash` and `json` extensions
 - HTTPS for the wiki (the ALTCHA widget requires a secure browser context)
 - JavaScript and cookies for users who must solve the CAPTCHA
@@ -88,23 +88,47 @@ Higher cost and counter values increase browser work. Cost also increases server
 
 ## Tests without a wiki
 
-No Composer, PHPUnit, MediaWiki installation, network access, or wiki database is needed:
+No Composer, PHPUnit, MediaWiki installation, network access, or wiki database is needed for the baseline suite:
 
 ```bash
 php tests/verify.php
 tests/run.sh
 ```
 
-`tests/run.sh` runs `php -l` on every PHP file and then the standalone verification suite. To select a specific binary:
+`tests/run.sh` lints every PHP file, runs the standalone verification and vendored-class checks, parses the widget with a conflicting top-level `$` declaration, verifies the upstream widget hash and all vendored-file checksums, and validates JSON/i18n and the manifest when `MEDIAWIKI_SCHEMA` is set. To select specific binaries:
 
 ```bash
-PHP_BIN=/path/to/php-8.5 tests/run.sh
+PHP_BIN=/path/to/php-8.5 NODE_BIN=/path/to/node MEDIAWIKI_SCHEMA=/path/to/extension.schema.v2.json tests/run.sh
 ```
 
-The suite generates and solves real signed challenges, then checks valid, wrong-secret, malformed, tampered, expired, missing-secret, oversized, structurally invalid, and session-mismatched payloads. It also independently checks the HMAC-SHA256 signature and PBKDF2 result.
+The standalone suite generates and solves real signed challenges, then checks valid, wrong-secret, malformed, tampered, expired, missing-secret, oversized, structurally invalid, and session-mismatched payloads. It also independently checks the HMAC-SHA256 signature and PBKDF2 result.
+
+## Temporary-wiki and browser tests
+
+GitHub Actions has a baseline job and a separate job that provisions a disposable MediaWiki 1.46.2 installation with SQLite, pinned ConfirmEdit, and this extension. The second job runs maintenance integration checks and real Chromium tests for an anonymous edit, replay rejection, and account creation. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml); no production wiki or secret is used.
+
+The same checks can be run without installing a persistent local wiki. The installer requires PHP 8.5 with MediaWiki's required extensions, curl, git, and tar:
+
+```bash
+MW_ROOT=/tmp/mediawiki-altcha PHP_BIN=/path/to/php-8.5 tests/ci/install-mediawiki.sh
+MW_INSTALL_PATH=/tmp/mediawiki-altcha /path/to/php-8.5 \
+  /tmp/mediawiki-altcha/maintenance/run.php \
+  /tmp/mediawiki-altcha/extensions/ALTCHA/tests/mediawiki-integration.php
+```
+
+For the browser tests, use Node.js 22 and install the pinned Playwright dependency and Chromium:
+
+```bash
+cd tests/browser
+npm ci
+npx playwright install --with-deps chromium
+MW_INSTALL_PATH=/tmp/mediawiki-altcha PHP_BIN=/path/to/php-8.5 npx playwright test
+```
+
+Playwright starts PHP's server only on `127.0.0.1:4000`. The installer uses test-only credentials and reduced proof-of-work settings (`cost = 2`, counters `1–3`) so browser tests are fast; these are not production settings. Browser system-package installation may require administrator privileges on a local machine.
 
 ## Scope
 
-Standard ConfirmEdit edit, URL-addition, account-creation, page-creation, email, and login-trigger forms use the same captcha class. API responses include a fresh challenge and captcha ID; custom API/VisualEditor clients must render that challenge with the vendored widget and return the ID and payload. A dedicated VisualEditor integration is not included. See `HANDOFF.md` for staging items, including strict CSP and browser testing.
+Standard ConfirmEdit edit, URL-addition, account-creation, page-creation, email, and login-trigger forms use the same captcha class. API responses include a fresh challenge and captcha ID; custom API/VisualEditor clients must render that challenge with the vendored widget and return the ID and payload. A dedicated VisualEditor integration is not included. Chromium edit and account-creation flows are tested; see `HANDOFF.md` for remaining cross-browser, strict-CSP, target-host, and staging items.
 
 Vendored versions and provenance are listed in [VENDORED.md](VENDORED.md).
