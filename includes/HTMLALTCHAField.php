@@ -26,7 +26,8 @@ class HTMLALTCHAField extends HTMLFormField {
 		return ALTCHA::renderWidget(
 			$this->challenge,
 			$this->mParent->getLanguage()->getCode(),
-			$this->error !== null
+			$this->error !== null,
+			$this->mName
 		);
 	}
 }
