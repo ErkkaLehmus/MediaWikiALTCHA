@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: PHP, widget, manifest, and vendored files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: calendar, ctype, dom, fileinfo, intl, libxml, mbstring, xml, xmlreader, xmlwriter, pdo_sqlite
+          coverage: none
+          ini-values: error_reporting=E_ALL, display_errors=1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema==4.26.0
+      - name: Download MediaWiki 1.46.2 manifest schema
+        run: >-
+          curl -fsSL --retry 3
+          https://raw.githubusercontent.com/wikimedia/mediawiki/d0d9a283f219a1c9487754dc96598080a4a4e30a/docs/extension.schema.v2.json
+          -o "$RUNNER_TEMP/extension.schema.v2.json"
+      - name: Run baseline checks
+        env:
+          MEDIAWIKI_SCHEMA: ${{ runner.temp }}/extension.schema.v2.json
+        run: tests/run.sh
+
+  mediawiki-integration:
+    name: MediaWiki 1.46.2 integration and browser flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: calendar, ctype, dom, fileinfo, intl, libxml, mbstring, xml, xmlreader, xmlwriter, pdo_sqlite
+          coverage: none
+          ini-values: error_reporting=E_ALL, display_errors=1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install temporary MediaWiki
+        env:
+          MW_ROOT: ${{ runner.temp }}/mediawiki-altcha
+        run: tests/ci/install-mediawiki.sh
+      - name: Run MediaWiki integration checks
+        env:
+          MW_INSTALL_PATH: ${{ runner.temp }}/mediawiki-altcha
+        run: >-
+          php "$MW_INSTALL_PATH/maintenance/run.php"
+          "$MW_INSTALL_PATH/extensions/ALTCHA/tests/mediawiki-integration.php"
+      - name: Install browser test dependencies
+        working-directory: tests/browser
+        run: npm ci
+      - name: Install Chromium
+        working-directory: tests/browser
+        run: npx playwright install --with-deps chromium
+      - name: Run anonymous-edit and account-creation browser flows
+        working-directory: tests/browser
+        env:
+          MW_INSTALL_PATH: ${{ runner.temp }}/mediawiki-altcha
+          PLAYWRIGHT_RESULTS_DIR: ${{ runner.temp }}/playwright-results
+        run: npx playwright test
