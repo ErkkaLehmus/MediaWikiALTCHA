@@ -2,6 +2,20 @@
 
 A self-contained MediaWiki extension that adds the official ALTCHA proof-of-work widget as a ConfirmEdit CAPTCHA. Challenges are created and verified on the wiki server; the widget, translations, and PHP library are vendored. No CDN, external challenge service, Composer command, or runtime network API is used.
 
+## AI assistance disclosure
+
+The initial implementation was generated with AI assistance on **2026-12-28 UTC**. It is an unreviewed candidate, **not human-approved or production-validated software**.
+
+- **Tool and model:** the work was performed by Vibe Code, an asynchronous software-engineering agent, using the model identifier `mistral-5-0-flash`.
+- **AI-authored material:** the AI proposed the architecture and current ALTCHA v2 design; wrote the extension PHP, configuration, English/Finnish/qqq messages, standalone tests, and documentation; and created the commit, branch, and pull-request text. Its design choices and implementation may contain mistakes and have not been independently vetted.
+- **Third-party material:** the official ALTCHA widget 3.9.2 and PHP library 2.5.0 are human-authored open-source projects copied unmodified. The AI did not write the minified widget or vendored library and does not claim authorship of them. MediaWiki and ConfirmEdit were used as references, not vendored. Licenses and exact provenance are in [VENDORED.md](VENDORED.md).
+- **References used:** public ALTCHA documentation, ConfirmEdit `REL1_46` at commit `781de2484ece9414f4b21f2c20d4289b58843579`, and MediaWiki 1.46.2 at commit `d0d9a283f219a1c9487754dc96598080a4a4e30a`, including its registration schema and form/authentication APIs.
+- **Actions performed:** the AI retrieved public sources, created local files, ran the checks below, and committed/pushed the branch and opened the draft PR at the user's request. It did not access a production wiki, OVH account, FTP server, or production secret, and did not deploy anything to production.
+- **Checks actually run:** 49 PHP files passed `php -l`; 10 standalone tests passed on a prebuilt `fukumen/static-php-cli` PHP 8.5.14 CLI binary using StaticPHP 3.0.2; the tests also passed with `E_ALL`; all 43 vendored classes/interfaces/enums loaded; the manifest passed MediaWiki 1.46.2's schema; integration classes loaded against reference classes; and the widget passed a JavaScript syntax parse. These checks used the sandbox, not the target host.
+- **Checks not performed:** no human code review or independent security audit; no live MediaWiki/ConfirmEdit round trip; no real-browser proof-of-work test; no VisualEditor, strict-CSP, accessibility, privacy, load, OVH, FTP, or production test. The standalone solver uses the official PHP library, not a browser. Passing these checks is not proof that the extension is secure or compatible.
+- **Runtime involvement:** no AI model or AI service is called by the extension at runtime. Captchas are processed only by MediaWiki/PHP and the vendored JavaScript.
+- **Required human review:** inspect the diff and vendored checksums, review the Finnish wording with a fluent speaker, run the tests yourself, protect the secret, and complete the staging and rollback steps in [HANDOFF.md](HANDOFF.md) before considering production use. No human review or post-generation human modification is recorded in the repository at the time of this disclosure.
+
 ## Requirements
 
 - MediaWiki 1.46.2 or later
