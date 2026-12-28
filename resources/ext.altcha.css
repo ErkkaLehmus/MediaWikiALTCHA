@@ -1,0 +1,13 @@
+.mw-altcha-container {
+	margin: 0.5em 0;
+	max-width: 100%;
+}
+
+.mw-altcha-widget {
+	display: block;
+	max-width: 100%;
+}
+
+.mw-altcha-error {
+	margin: 0.5em 0;
+}

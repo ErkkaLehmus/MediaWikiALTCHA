@@ -1,0 +1,23 @@
+{
+	"@metadata": {
+		"authors": [
+			"ErkkaLehmus"
+		]
+	},
+	"altcha-desc": "Adds a self-hosted ALTCHA proof-of-work CAPTCHA to ConfirmEdit.",
+	"altcha-name": "ALTCHA proof-of-work verification",
+	"altcha-help": "Complete the automated ALTCHA proof-of-work verification.",
+	"altcha-label": "Automated verification",
+	"altcha-edit": "To protect the wiki against automated edits, complete the automated verification below.",
+	"altcha-addurl": "Your edit adds new external links. Complete the automated verification before saving.",
+	"altcha-createaccount": "To prevent automated account creation, complete the automated verification.",
+	"altcha-create": "To prevent automated page creation, complete the automated verification.",
+	"altcha-sendemail": "Complete the automated verification before sending email.",
+	"altcha-loginattempt": "Complete the automated verification before logging in.",
+	"altcha-badlogin": "Complete the automated verification before logging in.",
+	"altcha-badloginperuser": "Complete the automated verification before logging in.",
+	"altcha-generic": "Complete the automated verification before continuing.",
+	"altcha-noscript": "JavaScript is required to complete the automated verification.",
+	"altcha-config-error": "ALTCHA is not configured correctly. Contact the wiki administrator; this action cannot continue.",
+	"altcha-apihelp-param-altcha": "Base64-encoded ALTCHA payload. You can also use the captchaword parameter."
+}

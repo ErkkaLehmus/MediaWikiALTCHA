@@ -1,0 +1,23 @@
+{
+	"@metadata": {
+		"authors": [
+			"ErkkaLehmus"
+		]
+	},
+	"altcha-desc": "Lisää ConfirmEdit-laajennukseen paikallisesti isännöidyn ALTCHA-työtodiste-CAPTCHAn.",
+	"altcha-name": "ALTCHA-työtodistevarmennus",
+	"altcha-help": "Suorita automaattinen ALTCHA-työtodistevarmennus.",
+	"altcha-label": "Automaattinen varmennus",
+	"altcha-edit": "Estä automaattiset muokkaukset suorittamalla alla oleva automaattinen varmennus.",
+	"altcha-addurl": "Muokkauksesi lisää uusia ulkoisia linkkejä. Suorita automaattinen varmennus ennen tallentamista.",
+	"altcha-createaccount": "Estä käyttäjätilien automaattinen luonti suorittamalla automaattinen varmennus.",
+	"altcha-create": "Estä sivujen automaattinen luonti suorittamalla automaattinen varmennus.",
+	"altcha-sendemail": "Suorita automaattinen varmennus ennen sähköpostin lähettämistä.",
+	"altcha-loginattempt": "Suorita automaattinen varmennus ennen kirjautumista.",
+	"altcha-badlogin": "Suorita automaattinen varmennus ennen kirjautumista.",
+	"altcha-badloginperuser": "Suorita automaattinen varmennus ennen kirjautumista.",
+	"altcha-generic": "Suorita automaattinen varmennus ennen jatkamista.",
+	"altcha-noscript": "JavaScript on otettava käyttöön, jotta automaattinen varmennus voidaan suorittaa.",
+	"altcha-config-error": "ALTCHAa ei ole määritetty oikein. Ota yhteys wikin ylläpitäjään. Toimintoa ei voi jatkaa.",
+	"altcha-apihelp-param-altcha": "Base64-koodattu ALTCHA-tulos. Voit käyttää myös parametria captchaword."
+}

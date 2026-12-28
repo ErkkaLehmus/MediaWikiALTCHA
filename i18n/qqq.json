@@ -1,0 +1,23 @@
+{
+	"@metadata": {
+		"authors": [
+			"ErkkaLehmus"
+		]
+	},
+	"altcha-desc": "Extension description shown on Special:Version.",
+	"altcha-name": "Human-readable CAPTCHA name.",
+	"altcha-help": "Help text for the CAPTCHA field.",
+	"altcha-label": "Label for the CAPTCHA field.",
+	"altcha-edit": "CAPTCHA prompt shown for edits.",
+	"altcha-addurl": "CAPTCHA prompt shown when an edit adds external links.",
+	"altcha-createaccount": "CAPTCHA prompt shown during account creation.",
+	"altcha-create": "CAPTCHA prompt shown during page creation.",
+	"altcha-sendemail": "CAPTCHA prompt shown when sending email through the wiki.",
+	"altcha-loginattempt": "CAPTCHA prompt shown when a login attempt requires verification.",
+	"altcha-badlogin": "CAPTCHA prompt shown after triggerable login failures.",
+	"altcha-badloginperuser": "CAPTCHA prompt shown after account-specific login failures.",
+	"altcha-generic": "Fallback CAPTCHA prompt.",
+	"altcha-noscript": "Warning shown when JavaScript is disabled.",
+	"altcha-config-error": "Error shown when the extension is not configured or a challenge cannot be created.",
+	"altcha-apihelp-param-altcha": "API help for the optional altcha payload parameter."
+}
