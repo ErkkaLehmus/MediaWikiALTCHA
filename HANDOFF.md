@@ -17,7 +17,7 @@ This repository contains a self-contained `ALTCHA` MediaWiki extension for Confi
 
 Each form receives a fresh signed challenge embedded directly in the widget's `challenge` attribute. The challenge and a random ConfirmEdit captcha ID are stored using ConfirmEdit's configured captcha store. A submission must contain both the payload and that ID. Cryptographic verification succeeds only when the payload signature, expiry, proof-of-work, and stored challenge signature all match. ConfirmEdit clears the ID after the attempt, providing one-time use and replay protection.
 
-Missing secrets, invalid tuning, malformed input, expired challenges, signature mismatches, invalid proofs, and verifier exceptions all fail closed. Failures are logged with safe reason codes through `wfDebug`; payload contents and secrets are not logged.
+Missing secrets, invalid tuning, malformed input, expired challenges, signature mismatches, invalid proofs, and verifier exceptions all fail closed. Failures are logged with safe reason codes through `wfDebugLog( 'captcha', ... )`; payload contents and secrets are not logged.
 
 ## What was tested
 
@@ -41,8 +41,9 @@ PHP_BIN=/tmp/php-8.5.14/php tests/run.sh
 
 Results:
 
-- **51/51 PHP files** passed `php -l`: extension, tests, and all vendored PHP files.
+- **52/52 PHP files** passed `php -l`: extension, tests, and all vendored PHP files.
 - **10/10 standalone tests passed** on PHP 8.5.14.
+- The captcha-channel logging smoke check passed: no direct `wfDebug()` calls remain in `includes/ALTCHA.php`, and every debug-log call there uses the `captcha` channel.
 - The tests generated and solved real challenges and independently checked the canonical HMAC-SHA256 signature and PBKDF2 derived key.
 - Covered valid payloads, wrong secrets, malformed Base64/JSON, tampered challenges, tampered solutions, expired challenges, missing secrets, session-challenge mismatch, oversized/extra/out-of-range input, and invalid tuning.
 - Re-ran `tests/verify.php` with `error_reporting=E_ALL` and `display_errors=1`: **10/10 passed with no warnings or deprecations**.

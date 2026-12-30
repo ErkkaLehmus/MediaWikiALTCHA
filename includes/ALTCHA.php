@@ -27,10 +27,10 @@ class ALTCHA extends SimpleCaptcha {
 			return [ 'challenge' => $this->newChallengeService()->createChallenge() ];
 		} catch ( InvalidArgumentException|RuntimeException $e ) {
 			$this->error = 'configuration';
-			wfDebug( 'ALTCHA: challenge configuration failed: ' . $e->getMessage() . "\n" );
+			wfDebugLog( 'captcha', 'ALTCHA: challenge configuration failed: ' . $e->getMessage() . "\n" );
 		} catch ( Throwable $e ) {
 			$this->error = 'challenge';
-			wfDebug( 'ALTCHA: challenge creation failed: ' . $e->getMessage() . "\n" );
+			wfDebugLog( 'captcha', 'ALTCHA: challenge creation failed: ' . $e->getMessage() . "\n" );
 		}
 		return [ 'error' => $this->error ];
 	}
@@ -116,21 +116,21 @@ class ALTCHA extends SimpleCaptcha {
 			$service = $this->newChallengeService();
 		} catch ( Throwable $e ) {
 			$this->error = 'configuration';
-			wfDebug( 'ALTCHA: verification configuration failed: ' . $e->getMessage() . "\n" );
+			wfDebugLog( 'captcha', 'ALTCHA: verification configuration failed: ' . $e->getMessage() . "\n" );
 			return false;
 		}
 
 		$expectedChallenge = $info['challenge'] ?? null;
 		if ( !is_array( $expectedChallenge ) ) {
 			$this->error = 'challenge-mismatch';
-			wfDebug( "ALTCHA: verification failed: challenge-mismatch\n" );
+			wfDebugLog( 'captcha', "ALTCHA: verification failed: challenge-mismatch\n" );
 			return false;
 		}
 
 		$result = $service->verify( $answer, $expectedChallenge );
 		if ( !$result->verified ) {
 			$this->error = $result->reason;
-			wfDebug( 'ALTCHA: verification failed: ' . $result->reason . "\n" );
+			wfDebugLog( 'captcha', 'ALTCHA: verification failed: ' . $result->reason . "\n" );
 			return false;
 		}
 

@@ -12,6 +12,7 @@ while IFS= read -r -d '' file; do
 done < <(find "$root" -path "$root/.git" -prune -o -type f -name '*.php' -print0 | sort -z)
 
 "$php_bin" "$root/tests/verify.php"
+"$php_bin" "$root/tests/logging-smoke.php"
 "$php_bin" "$root/tests/vendor-smoke.php"
 
 if command -v "$node_bin" >/dev/null 2>&1; then
