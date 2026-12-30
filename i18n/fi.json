@@ -19,5 +19,10 @@
 	"altcha-generic": "Suorita automaattinen varmennus ennen jatkamista.",
 	"altcha-noscript": "JavaScript on otettava käyttöön, jotta automaattinen varmennus voidaan suorittaa.",
 	"altcha-config-error": "ALTCHAa ei ole määritetty oikein. Ota yhteys wikin ylläpitäjään. Toimintoa ei voi jatkaa.",
+	"altcha-step-up-message": "Vastaa alla olevaan kysymykseen jatkaaksesi.",
+	"altcha-step-up-answer": "Vastauksesi",
+	"altcha-step-up-help": "Vastauksesi tarkistetaan palvelimella. Kirjainkokoa ei huomioida, mutta diakriittisten merkkien on täsmättävä.",
+	"altcha-step-up-invalid": "Vastaus oli virheellinen. Yritä uudelleen.",
+	"altcha-step-up-budget": "Liian monta virheellistä vastausta. Yritä myöhemmin uudelleen.",
 	"altcha-apihelp-param-altcha": "Base64-koodattu ALTCHA-tulos. Voit käyttää myös parametria captchaword."
 }

@@ -19,5 +19,10 @@
 	"altcha-generic": "Fallback CAPTCHA prompt.",
 	"altcha-noscript": "Warning shown when JavaScript is disabled.",
 	"altcha-config-error": "Error shown when the extension is not configured or a challenge cannot be created.",
+	"altcha-step-up-message": "Prompt shown when behavioral scoring requires an additional question.",
+	"altcha-step-up-answer": "Label for the plain-text step-up answer field.",
+	"altcha-step-up-help": "Help text explaining server-side, case-insensitive step-up answer verification.",
+	"altcha-step-up-invalid": "Error shown after an incorrect step-up answer.",
+	"altcha-step-up-budget": "Error shown when the per-IP step-up answer budget is exhausted.",
 	"altcha-apihelp-param-altcha": "API help for the optional altcha payload parameter."
 }

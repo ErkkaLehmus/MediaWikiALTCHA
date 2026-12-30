@@ -24,6 +24,7 @@ class ALTCHA extends SimpleCaptcha {
 	private ?string $error = null;
 	private mixed $telemetry = null;
 	private ?string $captchaId = null;
+	private ?array $stepUp = null;
 
 	public function getCaptcha() {
 		try {
@@ -142,7 +143,52 @@ class ALTCHA extends SimpleCaptcha {
 		return [ $index, $word ];
 	}
 
+	protected function passCaptcha( $index, $word, $user ) {
+		if ( $this->isCaptchaSolved() !== null ) {
+			return (bool)$this->isCaptchaSolved();
+		}
+		if ( !is_string( $index ) || $index === '' ) {
+			$this->log( 'new captcha session' );
+			return $this->rejectVerification( 'challenge-mismatch' );
+		}
+
+		$info = $this->retrieveCaptcha( $index );
+		if ( !is_array( $info ) || $info === [] ) {
+			$this->log( 'new captcha session' );
+			return $this->rejectVerification( 'challenge-mismatch' );
+		}
+
+		if ( $this->keyMatch( $word, $info ) ) {
+			$this->log( 'passed' );
+			$this->clearCaptcha( $index );
+			$this->setCaptchaSolved( true );
+			$this->stepUp = null;
+			return true;
+		}
+
+		if (
+			$this->stepUp !== null &&
+			isset( $this->stepUp['index'] ) &&
+			is_string( $this->stepUp['index'] ) &&
+			hash_equals( $index, $this->stepUp['index'] )
+		) {
+			$this->storeCaptcha( $this->stepUp );
+			$this->log( 'step-up required' );
+			return false;
+		}
+
+		$this->clearCaptcha( $index );
+		$this->log( 'bad form input' );
+		$this->setCaptchaSolved( false );
+		return false;
+	}
+
 	protected function keyMatch( $answer, $info ) {
+		if ( ( $info['stage'] ?? null ) === 'step-up' ) {
+			return $this->verifyStepUpAnswer( $answer, $info );
+		}
+		$this->stepUp = null;
+
 		try {
 			$service = $this->newChallengeService();
 		} catch ( Throwable ) {
@@ -168,6 +214,7 @@ class ALTCHA extends SimpleCaptcha {
 		try {
 			$threshold = $this->getScoreThreshold();
 			$telemetryService = $this->newTelemetryService();
+			$questionBank = $this->newQuestionBank();
 		} catch ( Throwable ) {
 			return $this->rejectVerification( 'configuration' );
 		}
@@ -185,8 +232,22 @@ class ALTCHA extends SimpleCaptcha {
 			$telemetry->score,
 			$threshold,
 			$telemetry->honeypot,
-			false
+			$questionBank !== null
 		);
+		if ( $decision->stepUp ) {
+			$question = $questionBank->randomQuestion();
+			$this->stepUp = [
+				'stage' => 'step-up',
+				'index' => $this->captchaId,
+				'challenge' => $expectedChallenge,
+				'questionIndex' => $question['index'],
+				'question' => $question['q'],
+				'score' => $telemetry->score,
+			];
+			$this->error = 'step-up';
+			$this->logOutcome( 'step-up shown', $telemetry->score, $decision->reason );
+			return false;
+		}
 		if ( $decision->passed ) {
 			$this->error = null;
 			$this->logOutcome(
@@ -198,6 +259,94 @@ class ALTCHA extends SimpleCaptcha {
 			return true;
 		}
 		return $this->rejectVerification( $decision->reason, $telemetry->score );
+	}
+
+	private function verifyStepUpAnswer( $answer, array $info ): bool {
+		$score = isset( $info['score'] ) && ( is_int( $info['score'] ) || is_float( $info['score'] ) ) && is_finite( (float)$info['score'] )
+			? (float)$info['score']
+			: null;
+		try {
+			if ( !$this->isValidStepUpInfo( $info ) ) {
+				$this->stepUp = null;
+				return $this->rejectVerification( 'step-up-mismatch', $score );
+			}
+			$questionBank = $this->newQuestionBank();
+			if ( $questionBank === null ) {
+				$this->stepUp = null;
+				return $this->rejectVerification( 'step-up-configuration', $score );
+			}
+			$questionIndex = $info['questionIndex'];
+			if ( !hash_equals( $questionBank->questionText( $questionIndex ), $info['question'] ) ) {
+				$this->stepUp = null;
+				return $this->rejectVerification( 'step-up-mismatch', $score );
+			}
+		} catch ( Throwable ) {
+			$this->stepUp = null;
+			return $this->rejectVerification( 'step-up-configuration', $score );
+		}
+
+		$this->stepUp = $info;
+		try {
+			$budget = $this->newStepUpBudget();
+			$ip = RequestContext::getMain()->getRequest()->getIP();
+			if ( $budget->isOverBudget( $ip ) ) {
+				$this->stepUp = null;
+				return $this->rejectVerification( 'step-up-budget', $score );
+			}
+			$valid = $budget->attempt(
+				$ip,
+				static fn (): bool => $questionBank->verify( $questionIndex, $answer )
+			);
+		} catch ( Throwable ) {
+			$this->stepUp = null;
+			return $this->rejectVerification( 'step-up-budget', $score );
+		}
+
+		if ( $valid ) {
+			$this->stepUp = null;
+			$this->error = null;
+			$this->logOutcome( 'passed', $score, 'step-up-passed' );
+			return true;
+		}
+		$this->error = 'step-up-invalid';
+		$this->logOutcome( 'rejected', $score, 'step-up-invalid' );
+		return false;
+	}
+
+	private function isValidStepUpInfo( array $info ): bool {
+		$keys = array_keys( $info );
+		sort( $keys );
+		$expected = [ 'stage', 'index', 'challenge', 'questionIndex', 'question', 'score' ];
+		sort( $expected );
+		if (
+			$keys !== $expected ||
+			( $info['stage'] ?? null ) !== 'step-up' ||
+			!isset( $info['index'] ) ||
+			!is_string( $info['index'] ) ||
+			$this->captchaId === null ||
+			!hash_equals( $this->captchaId, $info['index'] ) ||
+			!isset( $info['questionIndex'] ) ||
+			!is_int( $info['questionIndex'] ) ||
+			$info['questionIndex'] < 0 ||
+			!isset( $info['question'] ) ||
+			!is_string( $info['question'] ) ||
+			trim( $info['question'] ) === '' ||
+			preg_match( '//u', $info['question'] ) !== 1 ||
+			!isset( $info['score'] ) ||
+			( !is_int( $info['score'] ) && !is_float( $info['score'] ) ) ||
+			!is_finite( (float)$info['score'] ) ||
+			$info['score'] < 0.0 ||
+			$info['score'] > 1.0 ||
+			!isset( $info['challenge'] ) ||
+			!is_array( $info['challenge'] )
+		) {
+			return false;
+		}
+		$expiresAt = $info['challenge']['parameters']['expiresAt'] ?? null;
+		if ( !is_int( $expiresAt ) || $expiresAt < time() ) {
+			return false;
+		}
+		return $this->newChallengeService()->verifyChallengeSignature( $info['challenge'] );
 	}
 
 	private function rejectVerification( string $reason, ?float $score = null ): bool {
@@ -233,7 +382,12 @@ class ALTCHA extends SimpleCaptcha {
 	}
 
 	public function getMessage( $action ) {
-		$message = parent::getMessage( $action );
+		$message = match ( $this->error ) {
+			'step-up' => wfMessage( 'altcha-step-up-message' ),
+			'step-up-invalid' => wfMessage( 'altcha-step-up-invalid' ),
+			'step-up-budget' => wfMessage( 'altcha-step-up-budget' ),
+			default => parent::getMessage( $action ),
+		};
 		if ( $this->error !== null ) {
 			return new RawMessage( '<div class="error">$1</div>', [ $message ] );
 		}
@@ -268,6 +422,27 @@ class ALTCHA extends SimpleCaptcha {
 
 		$captchaData = is_array( $request->captchaData ) ? $request->captchaData : [];
 		unset( $formDescriptor['captchaInfo'] );
+		if ( $this->stepUp !== null ) {
+			try {
+				$publicStepUp = StepUpState::publicData( $this->stepUp );
+			} catch ( Throwable ) {
+				$this->stepUp = null;
+				$this->logOutcome( 'rejected', null, 'step-up-mismatch' );
+				$publicStepUp = null;
+			}
+			if ( $publicStepUp !== null ) {
+				$formDescriptor['captchaId']['default'] = $this->stepUp['index'];
+				$formDescriptor['captchaWord'] = [
+					'class' => HTMLALTCHAField::class,
+					'stepUp' => $publicStepUp,
+					'error' => $this->error,
+					'label-message' => 'altcha-step-up-answer',
+					'help-message' => 'altcha-step-up-help',
+					'required' => true,
+				] + $formDescriptor['captchaWord'];
+				return;
+			}
+		}
 		$formDescriptor['captchaWord'] = [
 			'class' => HTMLALTCHAField::class,
 			'challenge' => $captchaData['challenge'] ?? null,
@@ -314,6 +489,28 @@ class ALTCHA extends SimpleCaptcha {
 			throw new InvalidArgumentException( 'ALTCHAScoreThreshold must be between 0.0 and 1.0' );
 		}
 		return (float)$value;
+	}
+
+	private function newQuestionBank(): ?QuestionBank {
+		$config = MediaWikiServices::getInstance()->getMainConfig();
+		$questions = $config->get( 'ALTCHAQuestions' );
+		if ( !is_array( $questions ) ) {
+			throw new InvalidArgumentException( 'ALTCHAQuestions must be an array' );
+		}
+		return $questions === [] ? null : new QuestionBank( $questions );
+	}
+
+	private function newStepUpBudget(): StepUpBudget {
+		$config = MediaWikiServices::getInstance()->getMainConfig();
+		$maxAttempts = self::getIntegerConfig( $config, 'ALTCHAStepUpMaxAttempts' );
+		if ( $maxAttempts < 1 || $maxAttempts > 100 ) {
+			throw new InvalidArgumentException( 'ALTCHAStepUpMaxAttempts must be between 1 and 100' );
+		}
+		return new StepUpBudget(
+			MediaWikiServices::getInstance()->getMainObjectStash(),
+			$maxAttempts,
+			3600
+		);
 	}
 
 	private function newChallengeService(): ChallengeService {

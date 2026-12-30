@@ -1,6 +1,6 @@
 {
 	"name": "ALTCHA",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"author": [
 		"ErkkaLehmus"
 	],
@@ -68,6 +68,14 @@
 		"ALTCHAScoreThreshold": {
 			"description": "Behavioral score below which step-up verification is considered (0.0-1.0).",
 			"value": 0.5
+		},
+		"ALTCHAQuestions": {
+			"description": "Optional server-side step-up question bank. Each entry has q (1-500 bytes) and a non-empty list of answers (1-200 bytes each). Empty disables step-up.",
+			"value": []
+		},
+		"ALTCHAStepUpMaxAttempts": {
+			"description": "Maximum wrong step-up answers per IP per hour (1-100).",
+			"value": 5
 		}
 	},
 	"manifest_version": 2
