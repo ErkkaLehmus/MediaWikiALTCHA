@@ -30,7 +30,7 @@
 	},
 	"ResourceModules": {
 		"ext.altcha": {
-			"scripts": "altcha.min.js"
+			"scripts": [ "altcha.min.js", "ext.altcha.js" ]
 		},
 		"ext.altcha.styles": {
 			"styles": "ext.altcha.css"
@@ -64,6 +64,10 @@
 		"ALTCHAMaxPayloadLength": {
 			"description": "Maximum accepted Base64 payload length in bytes (1024-65536).",
 			"value": 16384
+		},
+		"ALTCHAScoreThreshold": {
+			"description": "Behavioral score below which step-up verification is considered (0.0-1.0).",
+			"value": 0.5
 		}
 	},
 	"manifest_version": 2

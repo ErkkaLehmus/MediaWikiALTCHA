@@ -9,6 +9,8 @@ This repository contains a self-contained `ALTCHA` MediaWiki extension for Confi
 - `includes/HTMLALTCHAField.php` renders the same widget in AuthManager forms, including account creation, using AuthManager's field names.
 - `includes/ChallengeService.php` creates current ALTCHA v2 challenges using PBKDF2/SHA-256 and HMAC-SHA256, strictly validates submitted payloads, and invokes the official PHP verifier.
 - `includes/VerificationResult.php` returns safe verification reason codes without exposing payloads or secrets.
+- `includes/TelemetryService.php`, `includes/BehavioralScore.php`, and `includes/ScorePolicy.php` validate bound account-creation telemetry and compute deterministic behavioral scores without client-supplied scores.
+- `resources/ext.altcha.js` is our separate telemetry wrapper; the vendored widget bundle remains unchanged.
 - `resources/altcha.min.js` contains the official ALTCHA 3.9.2 full-i18n widget bundle inside an invoked IIFE wrapper required by ResourceLoader. English, Finnish, and qqq extension messages are in `i18n`.
 - The complete `altcha-org/altcha` PHP library 2.5.0 source and license are vendored unmodified. No Composer command or runtime autoloader dump is needed.
 - `tests/verify.php` is the standalone CLI suite. `tests/run.sh` adds PHP lint, vendored-class and checksum checks, widget syntax/wrapper/upstream-hash checks, and optional manifest-schema validation.
@@ -41,8 +43,9 @@ PHP_BIN=/tmp/php-8.5.14/php tests/run.sh
 
 Results:
 
-- **52/52 PHP files** passed `php -l`: extension, tests, and all vendored PHP files.
+- **59/59 PHP files** passed `php -l`: extension, tests, and all vendored PHP files.
 - **10/10 standalone tests passed** on PHP 8.5.14.
+- **10/10 telemetry tests passed**: known-good and keyboard-only telemetry scored high, machine-like telemetry scored low, honeypots scored zero, missing/malformed/oversized/cross-session telemetry was rejected, and low score with no question bank passed with the required warning.
 - The captcha-channel logging smoke check passed: no direct `wfDebug()` calls remain in `includes/ALTCHA.php`, and every debug-log call there uses the `captcha` channel.
 - The tests generated and solved real challenges and independently checked the canonical HMAC-SHA256 signature and PBKDF2 derived key.
 - Covered valid payloads, wrong secrets, malformed Base64/JSON, tampered challenges, tampered solutions, expired challenges, missing secrets, session-challenge mismatch, oversized/extra/out-of-range input, and invalid tuning.
@@ -100,7 +103,7 @@ PHP_BIN=/tmp/php-8.5.8-bulk/php \
 CI= npx playwright test --reporter=line
 ```
 
-Result: **2/2 tests passed**.
+Result: **2/2 tests passed** with behavioral telemetry enabled.
 
 - An anonymous editor loaded the official widget, solved a real browser proof-of-work, saved an edit containing an external URL, and then replayed the captured payload. The replay was rejected with `Incorrect or missing CAPTCHA.` No browser JavaScript error was reported.
 - Account creation completed through AuthManager with the expected `Your account has been created.` message. No browser JavaScript error was reported.

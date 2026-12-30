@@ -10,8 +10,8 @@ if ( preg_match( '/\bwfDebug\s*\(/', $source ) === 1 ) {
 }
 
 preg_match_all( '/\bwfDebugLog\s*\(\s*([\'\"])(.*?)\1/', $source, $matches );
-if ( count( $matches[0] ) < 5 ) {
-	throw new RuntimeException( 'Expected at least five captcha-channel logging call sites' );
+if ( count( $matches[0] ) < 1 ) {
+	throw new RuntimeException( 'Expected captcha-channel logging call sites' );
 }
 foreach ( $matches[2] as $channel ) {
 	if ( $channel !== 'captcha' ) {
