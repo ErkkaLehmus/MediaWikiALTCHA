@@ -56,6 +56,7 @@ $wgCaptchaClass = 'MediaWiki\\Extension\\ALTCHA\\ALTCHA';
 $wgALTCHACost = 2;
 $wgALTCHAMinCounter = 1;
 $wgALTCHAMaxCounter = 3;
+$wgALTCHAQuestions = [ [ 'q' => 'Type the CI passphrase to continue.', 'a' => [ 'correct-horse-42' ] ] ];
 $wgCaptchaTriggers['edit'] = true;
 $wgCaptchaTriggers['addurl'] = true;
 $wgCaptchaTriggers['createaccount'] = true;

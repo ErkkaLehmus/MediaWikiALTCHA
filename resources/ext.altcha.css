@@ -11,3 +11,11 @@
 .mw-altcha-error {
 	margin: 0.5em 0;
 }
+
+.altcha-honeypot {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}

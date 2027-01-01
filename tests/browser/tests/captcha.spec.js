@@ -54,3 +54,43 @@ test('account creation completes through AuthManager', async ( { page } ) => {
 	await expect(page.locator('body')).toContainText('Your account has been created.', { timeout: 30000 } );
 	expect(errors).toEqual([]);
 } );
+
+test('honeypot forces plain-text step-up after proof-of-work', async ( { page } ) => {
+	const errors = [];
+	page.on('pageerror', error => errors.push(error.message));
+
+	await page.goto('/index.php?title=Special:CreateAccount');
+	await expect(page.locator('altcha-widget')).toBeVisible();
+	await solvedPayload(page, 'captchaWord');
+	const captchaId = await page.locator('input[name="captchaId"]').inputValue();
+	const username = `ALTCHAStepUp${Date.now()}`;
+	const password = 'ci-only-password-ALTCHA';
+	await page.locator('input[name="altcha_website"]').evaluate(element => {
+		element.value = 'automated-bot';
+	});
+	await page.locator('input[name="wpName"]').evaluate((element, value) => {
+		element.value = value;
+	}, username);
+	await page.locator('input[name="wpPassword"]').evaluate((element, value) => {
+		element.value = value;
+	}, password);
+	await page.locator('input[name="retype"]').evaluate((element, value) => {
+		element.value = value;
+	}, password);
+	await page.locator('#wpCreateaccount').click();
+
+	await expect(page.getByText('Type the CI passphrase to continue.', { exact: true })).toBeVisible({ timeout: 30000 });
+	const answer = page.locator('input[name="captchaWord"]');
+	await expect(answer).toBeVisible();
+	await expect(page.locator('altcha-widget')).toHaveCount(0);
+	await expect(page.locator('input[name="captchaId"]')).toHaveValue(captchaId);
+	expect(await page.content()).not.toContain('correct-horse-42');
+
+	await answer.fill('correct-horse-42');
+	await page.locator('input[name="wpName"]').fill(username);
+	await page.locator('input[name="wpPassword"]').fill(password);
+	await page.locator('input[name="retype"]').fill(password);
+	await page.locator('#wpCreateaccount').click();
+	await expect(page.locator('body')).toContainText('Your account has been created.', { timeout: 30000 } );
+	expect(errors).toEqual([]);
+} );

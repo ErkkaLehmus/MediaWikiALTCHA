@@ -19,5 +19,10 @@
 	"altcha-generic": "Complete the automated verification before continuing.",
 	"altcha-noscript": "JavaScript is required to complete the automated verification.",
 	"altcha-config-error": "ALTCHA is not configured correctly. Contact the wiki administrator; this action cannot continue.",
+	"altcha-step-up-message": "Answer the question below to continue.",
+	"altcha-step-up-answer": "Your answer",
+	"altcha-step-up-help": "Your answer is checked on the server. Letter case is ignored; diacritics must match.",
+	"altcha-step-up-invalid": "That answer was incorrect. Try again.",
+	"altcha-step-up-budget": "Too many incorrect answers. Try again later.",
 	"altcha-apihelp-param-altcha": "Base64-encoded ALTCHA payload. You can also use the captchaword parameter."
 }

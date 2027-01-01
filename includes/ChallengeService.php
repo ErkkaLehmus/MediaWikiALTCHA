@@ -4,6 +4,7 @@ namespace MediaWiki\Extension\ALTCHA;
 
 use AltchaOrg\Altcha\Algorithm\Pbkdf2;
 use AltchaOrg\Altcha\Altcha;
+use AltchaOrg\Altcha\ChallengeParameters;
 use AltchaOrg\Altcha\CreateChallengeOptions;
 use AltchaOrg\Altcha\VerifySolutionOptions;
 use InvalidArgumentException;
@@ -59,6 +60,20 @@ class ChallengeService {
 		) );
 
 		return $challenge->toArray();
+	}
+
+	public function verifyChallengeSignature( array $challenge ): bool {
+		$parameters = $challenge['parameters'] ?? null;
+		$signature = $challenge['signature'] ?? null;
+		if ( $this->secret === '' || !is_array( $parameters ) || !is_string( $signature ) ) {
+			return false;
+		}
+		try {
+			$canonical = ChallengeParameters::fromArray( $parameters )->toCanonicalJson();
+		} catch ( Throwable ) {
+			return false;
+		}
+		return hash_equals( hash_hmac( 'sha256', $canonical, $this->secret ), $signature );
 	}
 
 	public function verify( mixed $payload, ?array $expectedChallenge = null ): VerificationResult {
